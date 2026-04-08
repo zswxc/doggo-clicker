@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Doggo Clicker GOD MODE 🐶</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #121212;
+      color: white;
+      text-align: center;
+    }
+    h1 { margin-bottom: 5px; }
+
+    #dog {
+      width: 170px;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+    #dog:active { transform: scale(0.85); }
+
+    .container {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .box {
+      background: #1f1f1f;
+      padding: 12px;
+      margin: 8px;
+      width: 260px;
+      border-radius: 10px;
+    }
+
+    button {
+      width: 100%;
+      margin: 4px 0;
+      padding: 6px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .floating {
+      position: absolute;
+      color: gold;
+      animation: float 1s forwards;
+    }
+
+    @keyframes float {
+      0% {opacity:1;}
+      100% {opacity:0; transform: translateY(-50px);}
+    }
+  </style>
+</head>
+<body>
+
+<h1>🐶 Doggo Clicker GOD MODE</h1>
+
+<p>Moedas: <span id="coins">0</span></p>
+<p>Por segundo: <span id="cps">0</span></p>
+<p>Prestige: <span id="prestige">0</span></p>
+
+<img id="dog" src="https://i.imgur.com/4AiXzf8.jpeg" onclick="clickDog(event)">
+
+<div class="container">
+
+<div class="box">
+<h3>⚡ Clique</h3>
+<button onclick="buyClick()">+Clique (<span id="clickPrice">10</span>)</button>
+<button onclick="buyMulti()">Multiplicador x2 (<span id="multiPrice">100</span>)</button>
+</div>
+
+<div class="box">
+<h3>🏢 Geradores</h3>
+<button onclick="buyGen(0)">🐾 Helper (<span id="g0">25</span>)</button>
+<button onclick="buyGen(1)">🏠 House (<span id="g1">100</span>)</button>
+<button onclick="buyGen(2)">🏭 Factory (<span id="g2">500</span>)</button>
+<button onclick="buyGen(3)">🌆 City (<span id="g3">2000</span>)</button>
+</div>
+
+<div class="box">
+<h3>⚡ Boost</h3>
+<button onclick="boost()">x2 por 10s (500)</button>
+</div>
+
+<div class="box">
+<h3>⭐ Prestige</h3>
+<button onclick="prestigeReset()">Resetar</button>
+</div>
+
+<div class="box">
+<h3>🏆 Conquistas</h3>
+<p id="ach"></p>
+</div>
+
+<div class="box">
+<h3>🎯 Missão</h3>
+<p id="mission">Ganhe 1K moedas</p>
+</div>
+
+</div>
+
+<script>
+let coins=0, click=1, multi=1, prestige=0;
+let gens=[0,0,0,0];
+let power=[1,5,20,100];
+let price=[25,100,500,2000];
+let clickPrice=10, multiPrice=100;
+let boostOn=false;
+let ach=[];
+
+// load
+if(localStorage.save){
+ let s=JSON.parse(localStorage.save);
+ Object.assign(window,s);
+ let offline=Math.floor((Date.now()-s.time)/1000);
+ coins+=offline*calcCPS();
+}
+
+// clique
+function clickDog(e){
+ let gain=click*multi+prestige;
+ if(boostOn) gain*=2;
+ coins+=gain;
+ floatText(e,gain);
+ update();
+}
+
+// texto flutuante
+function floatText(e,val){
+ let t=document.createElement("div");
+ t.className="floating";
+ t.innerText="+"+format(val);
+ t.style.left=e.pageX+"px";
+ t.style.top=e.pageY+"px";
+ document.body.appendChild(t);
+ setTimeout(()=>t.remove(),1000);
+}
+
+// compras
+function buyClick(){
+ if(coins>=clickPrice){
+  coins-=clickPrice;
+  click++;
+  clickPrice*=1.5;
+ }
+}
+
+function buyMulti(){
+ if(coins>=multiPrice){
+  coins-=multiPrice;
+  multi*=2;
+  multiPrice*=3;
+ }
+}
+
+function buyGen(i){
+ if(coins>=price[i]){
+  coins-=price[i];
+  gens[i]++;
+  price[i]*=1.6;
+ }
+}
+
+// cps
+function calcCPS(){
+ let total=0;
+ for(let i=0;i<gens.length;i++){
+  total+=gens[i]*power[i];
+ }
+ return total;
+}
+
+// produção
+setInterval(()=>{
+ coins+=calcCPS();
+ checkAch();
+ checkMission();
+ update();
+},1000);
+
+// boost
+function boost(){
+ if(coins>=500 && !boostOn){
+  coins-=500;
+  boostOn=true;
+  setTimeout(()=>boostOn=false,10000);
+ }
+}
+
+// prestige
+function prestigeReset(){
+ if(coins>=10000){
+  prestige+=Math.floor(coins/10000);
+  coins=0;
+  click=1;
+  multi=1;
+  gens=[0,0,0,0];
+ }
+}
+
+// conquistas
+function checkAch(){
+ if(coins>1000 && !ach.includes("1K")) ach.push("💰 1K!");
+ if(coins>10000 && !ach.includes("10K")) ach.push("💰 10K!");
+ document.getElementById("ach").innerText=ach.join(", ");
+}
+
+// missão
+function checkMission(){
+ if(coins>1000) document.getElementById("mission").innerText="Ganhe 10K moedas";
+ if(coins>10000) document.getElementById("mission").innerText="Ganhe 1M moedas";
+}
+
+// formatar
+function format(n){
+ if(n>=1e12) return (n/1e12).toFixed(1)+"T";
+ if(n>=1e9) return (n/1e9).toFixed(1)+"B";
+ if(n>=1e6) return (n/1e6).toFixed(1)+"M";
+ if(n>=1e3) return (n/1e3).toFixed(1)+"K";
+ return Math.floor(n);
+}
+
+// salvar
+setInterval(()=>{
+ localStorage.save=JSON.stringify({...window,time:Date.now()});
+},2000);
+
+// update
+function update(){
+ document.getElementById("coins").innerText=format(coins);
+ document.getElementById("cps").innerText=format(calcCPS());
+ document.getElementById("prestige").innerText=prestige;
+
+ document.getElementById("clickPrice").innerText=format(clickPrice);
+ document.getElementById("multiPrice").innerText=format(multiPrice);
+
+ for(let i=0;i<price.length;i++){
+  document.getElementById("g"+i).innerText=format(price[i]);
+ }
+}
+
+update();
+</script>
+
+</body>
+</html>
